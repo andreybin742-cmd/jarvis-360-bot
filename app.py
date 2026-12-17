@@ -1,60 +1,51 @@
 import os
+import json
 import logging
 import hmac
 import hashlib
+from collections import deque
+from urllib.parse import urlparse
+
 import requests
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify, Response
 
 app = Flask(__name__)
 logging.basicConfig(level=logging.INFO)
+log = logging.getLogger("jarvis360")
 
 TOKEN = os.environ.get("BOT_TOKEN")
 SECRET = os.environ.get("WEBHOOK_SECRET")
 GITHUB_WEBHOOK_SECRET = os.environ.get("GITHUB_WEBHOOK_SECRET")
 BASE_URL = os.environ.get("RENDER_EXTERNAL_URL")
-LAST_CHAT_ID = None
+OWNER_CHAT_ID = os.environ.get("JARVIS_OWNER_ID")
 
-STATION_DOSSIER = """🏠 ЯНДЕКС СТАНЦИЯ И АЛИСА — КРАТКИЙ ОБЗОР
+LAST_CHAT_ID = int(OWNER_CHAT_ID) if OWNER_CHAT_ID and OWNER_CHAT_ID.isdigit() else None
+DELIVERED_IDS = set()
+DELIVERED_ORDER = deque(maxlen=500)
 
-Что умеет штатно:
-• Отвечает на вопросы, ищет информацию и помогает с повседневными задачами.
-• Управляет совместимыми устройствами умного дома голосом.
-• Запускает сценарии и устройства по команде или расписанию.
-• Управляет музыкой, радио, таймерами, будильниками и напоминаниями.
-• На поддерживаемых моделях доступны дополнительные функции экрана, Zigbee и Matter — состав возможностей зависит от модели и региона.
+BRAND = "JARVIS 360"
+WELCOME = (
+    "◈ <b>JARVIS 360</b>\n"
+    "<i>Персональный цифровой штаб</i>\n\n"
+    "На связи. Я принимаю подготовленные для тебя отчёты, документы и файлы.\n\n"
+    "Планы, исследования и задачи формируй вместе с ChatGPT. Когда результат будет готов, попроси отправить его сюда — я доставлю его в этот чат.\n\n"
+    "Выбери раздел в меню ниже."
+)
 
-Умный дом:
-• Свет, розетки, выключатели, датчики, климат и другие совместимые устройства.
-• Сценарии можно запускать голосом, по расписанию и по условиям датчиков — если это поддерживает устройство и экосистема.
-• Перед покупкой проверяй совместимость конкретной модели с Алисой, а также поддержку Zigbee/Matter именно этой Станцией.
-
-Важно:
-Возможности отличаются у разных поколений Станций и устройств. Это базовая памятка, а не подтверждение совместимости конкретного гаджета.
-Напиши /more — пришлю примеры сценариев.
-"""
-
-MORE_DOSSIER = """⚙️ ПРИМЕРЫ СЦЕНАРИЕВ ДЛЯ УМНОГО ДОМА
-
-1. Утро
-По расписанию Алиса включает свет, сообщает погоду и запускает музыку.
-
-2. Уход из дома
-Одна команда выключает выбранный свет и розетки, если устройства добавлены в умный дом.
-
-3. Возвращение
-Датчик открытия двери или ручная команда запускает освещение в прихожей.
-
-4. Ночной режим
-Голосовая команда выключает свет и активирует подходящие ночные устройства.
-
-5. Контроль протечки
-Совместимый датчик может отправить уведомление или запустить сценарий при обнаружении воды.
-
-6. Климат
-При наличии совместимого датчика и климатического устройства можно настроить автоматизацию по температуре.
-
-Для каждого сценария нужно проверить совместимость устройств и доступные условия в приложении «Дом с Алисой».
-"""
+HELP_TEXT = (
+    "◈ <b>КАК РАБОТАТЬ С JARVIS</b>\n\n"
+    "1. Поставь задачу ChatGPT в обычном чате.\n"
+    "2. Попроси составить план, исследование или подготовить файл.\n"
+    "3. Когда результат готов, напиши: «Отправь в JARVIS 360».\n"
+    "4. Получишь здесь текст или вложение.\n\n"
+    "<b>Команды</b>\n"
+    "/start — главное меню\n"
+    "/menu — открыть меню\n"
+    "/status — состояние канала\n"
+    "/help — инструкция\n"
+    "/id — показать ID этого чата\n\n"
+    "Важно: этот бот пока является защищённым каналом доставки, а не отдельной ИИ-моделью. Содержимое готовит ChatGPT."
+)
 
 def telegram(method, data):
     if not TOKEN:
@@ -62,39 +53,104 @@ def telegram(method, data):
     response = requests.post(
         f"https://api.telegram.org/bot{TOKEN}/{method}",
         json=data,
-        timeout=20
+        timeout=25
     )
     response.raise_for_status()
     payload = response.json()
     if not payload.get("ok"):
         raise RuntimeError(f"Telegram API error: {payload}")
-    return payload
+    return payload.get("result")
 
-def send_text(chat_id, message):
-    chunks = [message[i:i + 3900] for i in range(0, len(message), 3900)]
-    for chunk in chunks:
-        telegram("sendMessage", {"chat_id": chat_id, "text": chunk})
+def menu_keyboard():
+    return {
+        "inline_keyboard": [
+            [
+                {"text": "◈ Как пользоваться", "callback_data": "help"},
+                {"text": "⌁ Статус системы", "callback_data": "status"}
+            ],
+            [
+                {"text": "✦ О JARVIS 360", "callback_data": "about"}
+            ]
+        ]
+    }
+
+def send_text(chat_id, message, with_menu=False):
+    # Telegram messages are limited to 4096 characters.
+    chunks = [message[i:i + 3900] for i in range(0, len(message), 3900)] or [""]
+    for index, chunk in enumerate(chunks):
+        data = {"chat_id": chat_id, "text": chunk, "parse_mode": "HTML",
+                "disable_web_page_preview": True}
+        if with_menu and index == len(chunks) - 1:
+            data["reply_markup"] = menu_keyboard()
+        telegram("sendMessage", data)
+
+def send_document(chat_id, file_url, filename=None, caption=None):
+    parsed = urlparse(file_url)
+    if parsed.scheme != "https" or parsed.hostname not in {
+        "raw.githubusercontent.com", "github.com"
+    }:
+        raise ValueError("Only HTTPS GitHub file links are allowed")
+    data = {"chat_id": chat_id, "document": file_url}
+    if caption:
+        data["caption"] = caption[:900]
+        data["parse_mode"] = "HTML"
+    if filename:
+        data["disable_content_type_detection"] = False
+    telegram("sendDocument", data)
+
+def remember_delivery(delivery_id):
+    if not delivery_id or delivery_id in DELIVERED_IDS:
+        return False
+    if len(DELIVERED_ORDER) == DELIVERED_ORDER.maxlen:
+        oldest = DELIVERED_ORDER[0]
+        DELIVERED_IDS.discard(oldest)
+    DELIVERED_ORDER.append(delivery_id)
+    DELIVERED_IDS.add(delivery_id)
+    return True
+
+def status_text():
+    return (
+        "◈ <b>СОСТОЯНИЕ JARVIS 360</b>\n\n"
+        f"Сервер: {'🟢 онлайн' if BASE_URL else '🟡 адрес не определён'}\n"
+        f"Telegram API: {'🟢 настроен' if TOKEN else '🔴 нет токена'}\n"
+        f"GitHub канал: {'🟢 защищённый webhook настроен' if GITHUB_WEBHOOK_SECRET else '🔴 не настроен'}\n"
+        f"Чат доставки: {'🟢 подключён' if LAST_CHAT_ID else '🟡 ожидает /start'}\n\n"
+        "Режим: доставка подготовленных ChatGPT материалов."
+    )
 
 def setup_webhook():
     if TOKEN and SECRET and BASE_URL:
         try:
-            response = telegram("setWebhook", {
+            result = telegram("setWebhook", {
                 "url": f"{BASE_URL}/webhook",
-                "secret_token": SECRET
+                "secret_token": SECRET,
+                "allowed_updates": ["message", "callback_query"]
             })
-            logging.info("Webhook setup: %s", response)
+            log.info("Telegram webhook configured: %s", bool(result))
         except Exception:
-            logging.exception("Webhook setup failed")
+            log.exception("Telegram webhook setup failed")
 
 @app.route("/")
 def home():
-    return "JARVIS 360 is online!"
+    html = """<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JARVIS 360</title>
+<style>
+:root{color-scheme:dark;--bg:#070b14;--panel:#101827;--line:#24344b;--cyan:#65e5ff;--muted:#91a4ba}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#142b43 0,#070b14 55%);font:16px system-ui,-apple-system,Segoe UI,sans-serif;color:#eaf7ff;display:grid;place-items:center;padding:24px}
+main{width:min(760px,100%);border:1px solid var(--line);border-radius:26px;background:linear-gradient(145deg,#111d2d,#0b111d);padding:clamp(24px,6vw,54px);box-shadow:0 30px 100px #0009}
+.mark{width:76px;height:76px;border:1px solid #65e5ff88;border-radius:22px;display:grid;place-items:center;color:var(--cyan);font-size:36px;box-shadow:0 0 36px #65e5ff22;margin-bottom:26px}
+.kicker{color:var(--cyan);letter-spacing:.22em;text-transform:uppercase;font-size:11px;font-weight:700}h1{font-size:clamp(34px,8vw,58px);line-height:1;margin:12px 0}p{color:var(--muted);line-height:1.7}.status{display:inline-flex;align-items:center;gap:9px;border:1px solid #285d55;background:#102b2a;color:#9ff5d8;border-radius:999px;padding:9px 14px;font-size:13px;margin:16px 0 28px}.dot{width:8px;height:8px;border-radius:50%;background:#5af0b5;box-shadow:0 0 12px #5af0b5}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:26px}.tile{border:1px solid var(--line);border-radius:16px;padding:17px;background:#0b1421}.tile b{display:block;margin-bottom:7px;color:#dff8ff}.tile span{font-size:13px;color:var(--muted);line-height:1.5}footer{margin-top:28px;color:#60748b;font-size:12px}
+</style></head><body><main><div class="mark">◈</div><div class="kicker">Personal digital headquarters</div><h1>JARVIS 360</h1><p>Персональный цифровой штаб. Канал доставки подготовленных отчётов, планов и файлов из ChatGPT в Telegram.</p><div class="status"><i class="dot"></i> СЕРВЕР В СЕТИ</div><div class="grid"><div class="tile"><b>01 / Информация</b><span>Исследования, подборки и аналитические материалы.</span></div><div class="tile"><b>02 / Планирование</b><span>Планы, задачи, инструкции и рабочие документы.</span></div><div class="tile"><b>03 / Доставка</b><span>Текстовые сообщения и файлы прямо в Telegram.</span></div></div><footer>JARVIS 360 · Secure delivery channel</footer></main></body></html>"""
+    return Response(html, mimetype="text/html")
 
 @app.route("/health")
 def health():
     return jsonify({
         "status": "ok",
+        "service": BRAND,
         "github_webhook_configured": bool(GITHUB_WEBHOOK_SECRET),
+        "telegram_configured": bool(TOKEN and SECRET),
         "chat_connected": LAST_CHAT_ID is not None
     }), 200
 
@@ -109,12 +165,14 @@ def github_webhook():
         request.get_data(),
         hashlib.sha256
     ).hexdigest()
-
     if not hmac.compare_digest(signature, expected):
         return jsonify({"ok": False, "error": "Invalid signature"}), 401
 
-    if request.headers.get("X-GitHub-Event") != "push":
-        return jsonify({"ok": True, "ignored": "not a push event"}), 200
+    event = request.headers.get("X-GitHub-Event")
+    if event == "ping":
+        return jsonify({"ok": True, "message": "JARVIS webhook is alive"}), 200
+    if event != "push":
+        return jsonify({"ok": True, "ignored": "unsupported event"}), 200
 
     payload = request.get_json(silent=True) or {}
     if payload.get("ref") != "refs/heads/main":
@@ -124,73 +182,119 @@ def github_webhook():
     for commit in payload.get("commits", []):
         changed.update(commit.get("added", []))
         changed.update(commit.get("modified", []))
-
-    if "telegram_outbox.txt" not in changed:
-        return jsonify({"ok": True, "ignored": "outbox not changed"}), 200
-
+    relevant = {"telegram_outbox.json", "telegram_outbox.txt"}
+    if not changed.intersection(relevant):
+        return jsonify({"ok": True, "ignored": "no outbox change"}), 200
     if not LAST_CHAT_ID:
-        return jsonify({"ok": False, "error": "No Telegram chat yet. Send /start to the bot."}), 409
+        return jsonify({"ok": False, "error": "No Telegram chat. Send /start."}), 409
+
+    delivery_id = payload.get("after") or payload.get("head_commit", {}).get("id")
+    if delivery_id and delivery_id in DELIVERED_IDS:
+        return jsonify({"ok": True, "duplicate": True}), 200
 
     try:
+        if "telegram_outbox.json" in changed:
+            raw_url = "https://raw.githubusercontent.com/andreybin742-cmd/jarvis-360-bot/main/telegram_outbox.json"
+            response = requests.get(raw_url, timeout=20)
+            response.raise_for_status()
+            item = response.json()
+            if not item.get("enabled", True):
+                return jsonify({"ok": True, "ignored": "outbox disabled"}), 200
+            item_id = str(item.get("id") or delivery_id or "")
+            if item_id and item_id in DELIVERED_IDS:
+                return jsonify({"ok": True, "duplicate": True}), 200
+
+            kind = item.get("type", "text")
+            if kind == "file":
+                file_url = item.get("file_url", "")
+                send_document(LAST_CHAT_ID, file_url, item.get("filename"), item.get("caption"))
+            else:
+                message = str(item.get("text", "")).strip()
+                if not message:
+                    return jsonify({"ok": True, "ignored": "empty message"}), 200
+                send_text(LAST_CHAT_ID, message)
+            remember_delivery(item_id or delivery_id)
+            log.info("Delivered outbox item %s", item_id or delivery_id)
+            return jsonify({"ok": True, "sent": True, "delivery_id": item_id or delivery_id}), 200
+
         raw_url = "https://raw.githubusercontent.com/andreybin742-cmd/jarvis-360-bot/main/telegram_outbox.txt"
         response = requests.get(raw_url, timeout=20)
         response.raise_for_status()
         message = response.text.strip()
         if not message:
-            return jsonify({"ok": True, "ignored": "outbox is empty"}), 200
-
+            return jsonify({"ok": True, "ignored": "empty legacy outbox"}), 200
         send_text(LAST_CHAT_ID, message)
-        logging.info("Delivered Telegram outbox to chat")
-        return jsonify({"ok": True, "sent": True}), 200
+        remember_delivery(delivery_id)
+        return jsonify({"ok": True, "sent": True, "legacy": True}), 200
     except Exception:
-        logging.exception("GitHub outbox delivery failed")
+        log.exception("GitHub outbox delivery failed")
         return jsonify({"ok": False, "error": "Delivery failed"}), 502
 
 @app.route("/webhook", methods=["POST"])
 def webhook():
     global LAST_CHAT_ID
-
-    if not SECRET or request.headers.get(
-        "X-Telegram-Bot-Api-Secret-Token"
-    ) != SECRET:
+    if not SECRET or request.headers.get("X-Telegram-Bot-Api-Secret-Token") != SECRET:
         return "Forbidden", 403
 
     update = request.get_json(silent=True) or {}
-    message = update.get("message", {})
-    chat_id = message.get("chat", {}).get("id")
-    text = message.get("text", "").strip()
-
-    if not chat_id or not text:
+    callback = update.get("callback_query")
+    if callback:
+        chat_id = callback.get("message", {}).get("chat", {}).get("id")
+        data = callback.get("data", "")
+        if chat_id:
+            if LAST_CHAT_ID is None:
+                LAST_CHAT_ID = chat_id
+            try:
+                telegram("answerCallbackQuery", {"callback_query_id": callback["id"]})
+                if data == "help":
+                    send_text(chat_id, HELP_TEXT, with_menu=True)
+                elif data == "status":
+                    send_text(chat_id, status_text(), with_menu=True)
+                elif data == "about":
+                    send_text(chat_id,
+                        "◈ <b>JARVIS 360</b>\n\n"
+                        "Твой цифровой штаб для информации, планирования и готовых материалов.\n"
+                        "ChatGPT готовит содержимое, JARVIS доставляет его в Telegram.\n\n"
+                        "Следующий этап развития — задачи, проекты, архив доставок и расширенное управление.",
+                        with_menu=True)
+            except Exception:
+                log.exception("Callback handling failed")
         return "OK", 200
 
-    LAST_CHAT_ID = chat_id
+    message = update.get("message", {})
+    chat_id = message.get("chat", {}).get("id")
+    text = (message.get("text") or "").strip()
+    if not chat_id:
+        return "OK", 200
+
+    # Keep the first registered chat unless an owner ID is explicitly configured.
+    if LAST_CHAT_ID is None:
+        LAST_CHAT_ID = chat_id
+    if OWNER_CHAT_ID and str(chat_id) != OWNER_CHAT_ID:
+        send_text(chat_id, "⛔ Этот экземпляр JARVIS настроен для другого владельца.")
+        return "OK", 200
+    if LAST_CHAT_ID and chat_id != LAST_CHAT_ID:
+        send_text(chat_id, "⛔ Чат доставки уже закреплён за владельцем.")
+        return "OK", 200
 
     if text.startswith("/start"):
-        answer = (
-            "🤖 JARVIS 360 на связи!\n\n"
-            "Команды:\n"
-            "/station — возможности Яндекс Станции и Алисы\n"
-            "/more — примеры сценариев умного дома\n"
-            "/help — список команд"
-        )
-    elif text.startswith("/station"):
-        answer = STATION_DOSSIER
-    elif text.startswith("/more"):
-        answer = MORE_DOSSIER
+        answer = WELCOME
+        send_text(chat_id, answer, with_menu=True)
+    elif text.startswith("/menu"):
+        send_text(chat_id, WELCOME, with_menu=True)
     elif text.startswith("/help"):
-        answer = (
-            "🤖 Команды JARVIS 360:\n"
-            "/station — обзор возможностей Станции и Алисы\n"
-            "/more — идеи сценариев умного дома\n"
-            "/help — помощь"
-        )
+        send_text(chat_id, HELP_TEXT, with_menu=True)
+    elif text.startswith("/status"):
+        send_text(chat_id, status_text(), with_menu=True)
+    elif text.startswith("/id"):
+        send_text(chat_id, f"ID этого чата: <code>{chat_id}</code>\nСохрани его в Render как JARVIS_OWNER_ID для закрепления владельца.")
+    elif text.startswith("/"):
+        send_text(chat_id, "Неизвестная команда. Открой /menu или используй /help.", with_menu=True)
     else:
-        answer = "Принял! 👌\nПока доступны команды /station, /more и /help."
-
-    try:
-        send_text(chat_id, answer)
-    except Exception:
-        logging.exception("Could not send Telegram reply")
+        send_text(chat_id,
+            "Принял сообщение.\n\n"
+            "Я пока не выполняю ИИ-задачи самостоятельно. Отправь задачу ChatGPT, попроси подготовить результат и доставить его в JARVIS 360.",
+            with_menu=True)
 
     return "OK", 200
 
