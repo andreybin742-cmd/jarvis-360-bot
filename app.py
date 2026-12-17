@@ -3,6 +3,7 @@ import json
 import logging
 import hmac
 import hashlib
+from datetime import date, timedelta
 from collections import deque
 from urllib.parse import urlparse
 
@@ -23,6 +24,7 @@ LAST_CHAT_ID = int(OWNER_CHAT_ID) if OWNER_CHAT_ID and OWNER_CHAT_ID.isdigit() e
 DELIVERED_IDS = set()
 DELIVERED_ORDER = deque(maxlen=500)
 
+CALENDAR_RAW_URL = "https://raw.githubusercontent.com/andreybin742-cmd/jarvis-360-bot/main/calendar.json"
 BRAND = "JARVIS 360"
 WELCOME = (
     "◈ <b>JARVIS 360</b>\n"
@@ -69,6 +71,7 @@ def menu_keyboard():
                 {"text": "⌁ Статус системы", "callback_data": "status"}
             ],
             [
+                {"text": "▦ Мой календарь", "callback_data": "calendar"},
                 {"text": "✦ О JARVIS 360", "callback_data": "about"}
             ]
         ]
@@ -116,6 +119,45 @@ def remember_delivery(delivery_id):
     DELIVERED_ORDER.append(delivery_id)
     DELIVERED_IDS.add(delivery_id)
     return True
+
+def load_calendar():
+    response = requests.get(CALENDAR_RAW_URL, timeout=15)
+    response.raise_for_status()
+    data = response.json()
+    if not isinstance(data, dict) or not isinstance(data.get('events', []), list):
+        raise ValueError('Invalid calendar data')
+    return data
+
+def calendar_text(days=7):
+    today = date.today()
+    end = today + timedelta(days=days)
+    data = load_calendar()
+    events = []
+    for event in data.get('events', []):
+        try:
+            event_date = date.fromisoformat(str(event.get('date', '')))
+        except ValueError:
+            continue
+        if today <= event_date < end and event.get('status') != 'cancelled':
+            events.append(event)
+    events.sort(key=lambda e: (e.get('date', ''), e.get('time', '23:59')))
+    if not events:
+        return '▦ <b>JARVIS · ПЛАНЫ</b>\\n\\nНа этот период пока ничего не запланировано.'
+    lines = ['▦ <b>JARVIS · ПЛАНЫ</b>', '']
+    previous = None
+    for event in events:
+        if event.get('date') != previous:
+            previous = event.get('date')
+            try:
+                label = date.fromisoformat(previous).strftime('%d.%m.%Y')
+            except ValueError:
+                label = previous
+            lines.append('\\n<b>' + label + '</b>')
+        item = '• <b>' + str(event.get('time', 'Весь день')) + '</b> — ' + str(event.get('title', 'Без названия'))
+        if event.get('place'): item += ' · ' + str(event['place'])
+        lines.append(item)
+    lines.extend(['', 'Полный календарь: https://jarvis-360-bot.onrender.com/calendar'])
+    return '\\n'.join(lines)
 
 def status_text():
     return (
@@ -284,6 +326,8 @@ def webhook():
                     send_text(chat_id, HELP_TEXT, with_menu=True)
                 elif data == "status":
                     send_text(chat_id, status_text(), with_menu=True)
+                elif data == "calendar":
+                    send_text(chat_id, calendar_text(7), with_menu=True)
                 elif data == "about":
                     send_text(chat_id,
                         "◈ <b>JARVIS 360</b>\n\n"
@@ -320,6 +364,18 @@ def webhook():
         send_text(chat_id, HELP_TEXT, with_menu=True)
     elif text.startswith("/status"):
         send_text(chat_id, status_text(), with_menu=True)
+    elif text.startswith("/calendar"):
+        try:
+            send_text(chat_id, calendar_text(7), with_menu=True)
+        except Exception:
+            log.exception("Calendar command failed")
+            send_text(chat_id, "Календарь временно недоступен. Попробуй позже.")
+    elif text.startswith("/today"):
+        try:
+            send_text(chat_id, calendar_text(1), with_menu=True)
+        except Exception:
+            log.exception("Today command failed")
+            send_text(chat_id, "Расписание временно недоступно.")
     elif text.startswith("/id"):
         send_text(chat_id, f"ID этого чата: <code>{chat_id}</code>\nСохрани его в Render как JARVIS_OWNER_ID для закрепления владельца.")
     elif text.startswith("/"):
