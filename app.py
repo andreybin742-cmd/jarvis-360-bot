@@ -287,60 +287,10 @@ def github_webhook():
         return jsonify({"ok": True, "deferred": True,
                         "reason": "Telegram chat is not registered; send /start and configure JARVIS_OWNER_ID"}), 200
 
-    delivery_id = payload.get("after") or payload.get("head_commit", {}).get("id")
-    if delivery_id and delivery_id in DELIVERED_IDS:
-        return jsonify({"ok": True, "duplicate": True}), 200
-
-    try:
-        if "telegram_outbox.json" in changed:
-            raw_url = f"https://raw.githubusercontent.com/andreybin742-cmd/jarvis-360-bot/{delivery_id}/telegram_outbox.json"
-            response = requests.get(raw_url, timeout=20)
-            response.raise_for_status()
-            payload_data = response.json()
-            if not payload_data.get("enabled", True):
-                return jsonify({"ok": True, "ignored": "outbox disabled"}), 200
-            items = payload_data.get("items")
-            if items is None:
-                items = [payload_data]
-            if not isinstance(items, list):
-                return jsonify({"ok": False, "error": "items must be an array"}), 400
-
-            sent = []
-            skipped = []
-            for index, item in enumerate(items):
-                if not isinstance(item, dict) or not item.get("enabled", True):
-                    continue
-                item_id = str(item.get("id") or f"{delivery_id or 'push'}-{index}")
-                if item_id in DELIVERED_IDS:
-                    skipped.append(item_id)
-                    continue
-                kind = item.get("type", "text")
-                if kind == "file":
-                    file_url = item.get("file_url", "")
-                    send_document(LAST_CHAT_ID, file_url, item.get("filename"), item.get("caption"))
-                else:
-                    message = str(item.get("text", "")).strip()
-                    if not message:
-                        continue
-                    send_plain_text(LAST_CHAT_ID, message)
-                remember_delivery(item_id)
-                sent.append(item_id)
-
-            log.info("Outbox delivery complete: sent=%s skipped=%s", len(sent), len(skipped))
-            return jsonify({"ok": True, "sent": sent, "duplicates_skipped": skipped}), 200
-
-        raw_url = "https://raw.githubusercontent.com/andreybin742-cmd/jarvis-360-bot/main/telegram_outbox.txt"
-        response = requests.get(raw_url, timeout=20)
-        response.raise_for_status()
-        message = response.text.strip()
-        if not message:
-            return jsonify({"ok": True, "ignored": "empty legacy outbox"}), 200
-        send_plain_text(LAST_CHAT_ID, message)
-        remember_delivery(delivery_id)
-        return jsonify({"ok": True, "sent": True, "legacy": True}), 200
-    except Exception:
-        log.exception("GitHub outbox delivery failed")
-        return jsonify({"ok": False, "error": "Delivery failed"}), 502
+    # Outbox delivery is handled by the serialized GitHub Actions worker.
+    # This avoids replaying historical items after Render restarts or deploys.
+    log.info("Outbox push accepted for GitHub Actions delivery worker")
+    return jsonify({"ok": True, "queued_for_actions": True}), 200
 
 @app.route("/webhook", methods=["POST"])
 def webhook():
