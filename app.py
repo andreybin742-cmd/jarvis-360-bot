@@ -84,6 +84,15 @@ def send_text(chat_id, message, with_menu=False):
             data["reply_markup"] = menu_keyboard()
         telegram("sendMessage", data)
 
+def send_plain_text(chat_id, message):
+    chunks = [message[i:i + 3900] for i in range(0, len(message), 3900)] or [""]
+    for chunk in chunks:
+        telegram("sendMessage", {
+            "chat_id": chat_id,
+            "text": chunk,
+            "disable_web_page_preview": True
+        })
+
 def send_document(chat_id, file_url, filename=None, caption=None):
     parsed = urlparse(file_url)
     if parsed.scheme != "https" or parsed.hostname not in {
@@ -126,7 +135,14 @@ def setup_webhook():
                 "secret_token": SECRET,
                 "allowed_updates": ["message", "callback_query"]
             })
-            log.info("Telegram webhook configured: %s", bool(result))
+            telegram("setMyCommands", {"commands": [
+                {"command": "start", "description": "Открыть главное меню"},
+                {"command": "menu", "description": "Показать меню JARVIS"},
+                {"command": "status", "description": "Проверить состояние системы"},
+                {"command": "help", "description": "Как пользоваться JARVIS"},
+                {"command": "id", "description": "Показать ID этого чата"}
+            ]})
+            log.info("Telegram webhook and command menu configured: %s", bool(result))
         except Exception:
             log.exception("Telegram webhook setup failed")
 
@@ -223,7 +239,7 @@ def github_webhook():
                     message = str(item.get("text", "")).strip()
                     if not message:
                         continue
-                    send_text(LAST_CHAT_ID, message)
+                    send_plain_text(LAST_CHAT_ID, message)
                 remember_delivery(item_id)
                 sent.append(item_id)
 
@@ -236,7 +252,7 @@ def github_webhook():
         message = response.text.strip()
         if not message:
             return jsonify({"ok": True, "ignored": "empty legacy outbox"}), 200
-        send_text(LAST_CHAT_ID, message)
+        send_plain_text(LAST_CHAT_ID, message)
         remember_delivery(delivery_id)
         return jsonify({"ok": True, "sent": True, "legacy": True}), 200
     except Exception:
