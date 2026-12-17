@@ -1,0 +1,55 @@
+name: JARVIS 360 scheduler and delivery
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "telegram_outbox.json"
+      - "telegram_outbox.txt"
+      - "calendar.json"
+  schedule:
+    # Every five minutes; GitHub evaluates cron in UTC.
+    - cron: "*/5 * * * *"
+
+concurrency:
+  group: jarvis-360-scheduler
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  deliver-and-remind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependency
+        run: python -m pip install requests
+
+      - name: Run JARVIS scheduler
+        env:
+          JARVIS_BOT_TOKEN: \${{ secrets.JARVIS_BOT_TOKEN }}
+          JARVIS_OWNER_ID: \${{ secrets.JARVIS_OWNER_ID }}
+        run: python jarvis_scheduler.py
+
+      - name: Persist delivery and reminder ledger
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add jarvis_state.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Update JARVIS delivery ledger [skip ci]"
+            git push origin HEAD:main
+          fi
