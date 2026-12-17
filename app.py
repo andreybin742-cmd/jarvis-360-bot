@@ -197,25 +197,38 @@ def github_webhook():
             raw_url = "https://raw.githubusercontent.com/andreybin742-cmd/jarvis-360-bot/main/telegram_outbox.json"
             response = requests.get(raw_url, timeout=20)
             response.raise_for_status()
-            item = response.json()
-            if not item.get("enabled", True):
+            payload_data = response.json()
+            if not payload_data.get("enabled", True):
                 return jsonify({"ok": True, "ignored": "outbox disabled"}), 200
-            item_id = str(item.get("id") or delivery_id or "")
-            if item_id and item_id in DELIVERED_IDS:
-                return jsonify({"ok": True, "duplicate": True}), 200
+            items = payload_data.get("items")
+            if items is None:
+                items = [payload_data]
+            if not isinstance(items, list):
+                return jsonify({"ok": False, "error": "items must be an array"}), 400
 
-            kind = item.get("type", "text")
-            if kind == "file":
-                file_url = item.get("file_url", "")
-                send_document(LAST_CHAT_ID, file_url, item.get("filename"), item.get("caption"))
-            else:
-                message = str(item.get("text", "")).strip()
-                if not message:
-                    return jsonify({"ok": True, "ignored": "empty message"}), 200
-                send_text(LAST_CHAT_ID, message)
-            remember_delivery(item_id or delivery_id)
-            log.info("Delivered outbox item %s", item_id or delivery_id)
-            return jsonify({"ok": True, "sent": True, "delivery_id": item_id or delivery_id}), 200
+            sent = []
+            skipped = []
+            for index, item in enumerate(items):
+                if not isinstance(item, dict) or not item.get("enabled", True):
+                    continue
+                item_id = str(item.get("id") or f"{delivery_id or 'push'}-{index}")
+                if item_id in DELIVERED_IDS:
+                    skipped.append(item_id)
+                    continue
+                kind = item.get("type", "text")
+                if kind == "file":
+                    file_url = item.get("file_url", "")
+                    send_document(LAST_CHAT_ID, file_url, item.get("filename"), item.get("caption"))
+                else:
+                    message = str(item.get("text", "")).strip()
+                    if not message:
+                        continue
+                    send_text(LAST_CHAT_ID, message)
+                remember_delivery(item_id)
+                sent.append(item_id)
+
+            log.info("Outbox delivery complete: sent=%s skipped=%s", len(sent), len(skipped))
+            return jsonify({"ok": True, "sent": sent, "duplicates_skipped": skipped}), 200
 
         raw_url = "https://raw.githubusercontent.com/andreybin742-cmd/jarvis-360-bot/main/telegram_outbox.txt"
         response = requests.get(raw_url, timeout=20)
