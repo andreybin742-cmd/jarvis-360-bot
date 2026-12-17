@@ -40,8 +40,8 @@ jobs:
 
       - name: Run JARVIS scheduler
         env:
-          JARVIS_BOT_TOKEN: \${{ secrets.JARVIS_BOT_TOKEN }}
-          JARVIS_OWNER_ID: \${{ secrets.JARVIS_OWNER_ID }}
+          JARVIS_BOT_TOKEN: ${{ secrets.JARVIS_BOT_TOKEN }}
+          JARVIS_OWNER_ID: ${{ secrets.JARVIS_OWNER_ID }}
         run: python jarvis_scheduler.py
 
       - name: Persist delivery and reminder ledger
