@@ -1,5 +1,7 @@
 import os
 import logging
+import hmac
+import hashlib
 import requests
 from flask import Flask, request, jsonify
 
@@ -8,11 +10,8 @@ logging.basicConfig(level=logging.INFO)
 
 TOKEN = os.environ.get("BOT_TOKEN")
 SECRET = os.environ.get("WEBHOOK_SECRET")
-PUSH_SECRET = os.environ.get("PUSH_SECRET")
+GITHUB_WEBHOOK_SECRET = os.environ.get("GITHUB_WEBHOOK_SECRET")
 BASE_URL = os.environ.get("RENDER_EXTERNAL_URL")
-
-# The latest chat that has started the bot. Re-establishes after each restart
-# when the user sends /start.
 LAST_CHAT_ID = None
 
 STATION_DOSSIER = """🏠 ЯНДЕКС СТАНЦИЯ И АЛИСА — КРАТКИЙ ОБЗОР
@@ -72,7 +71,6 @@ def telegram(method, data):
     return payload
 
 def send_text(chat_id, message):
-    # Telegram text message limit is 4096 characters; split safely.
     chunks = [message[i:i + 3900] for i in range(0, len(message), 3900)]
     for chunk in chunks:
         telegram("sendMessage", {"chat_id": chat_id, "text": chunk})
@@ -96,30 +94,57 @@ def home():
 def health():
     return jsonify({
         "status": "ok",
-        "push_configured": bool(PUSH_SECRET),
+        "github_webhook_configured": bool(GITHUB_WEBHOOK_SECRET),
         "chat_connected": LAST_CHAT_ID is not None
     }), 200
 
-@app.route("/push", methods=["POST"])
-def push():
-    # This endpoint is for an authenticated external sender.
-    if not PUSH_SECRET or request.headers.get("X-Jarvis-Secret") != PUSH_SECRET:
-        return jsonify({"ok": False, "error": "Unauthorized"}), 401
+@app.route("/github-webhook", methods=["POST"])
+def github_webhook():
+    if not GITHUB_WEBHOOK_SECRET:
+        return jsonify({"ok": False, "error": "Webhook secret is not configured"}), 503
+
+    signature = request.headers.get("X-Hub-Signature-256", "")
+    expected = "sha256=" + hmac.new(
+        GITHUB_WEBHOOK_SECRET.encode("utf-8"),
+        request.get_data(),
+        hashlib.sha256
+    ).hexdigest()
+
+    if not hmac.compare_digest(signature, expected):
+        return jsonify({"ok": False, "error": "Invalid signature"}), 401
+
+    if request.headers.get("X-GitHub-Event") != "push":
+        return jsonify({"ok": True, "ignored": "not a push event"}), 200
+
+    payload = request.get_json(silent=True) or {}
+    if payload.get("ref") != "refs/heads/main":
+        return jsonify({"ok": True, "ignored": "not main branch"}), 200
+
+    changed = set()
+    for commit in payload.get("commits", []):
+        changed.update(commit.get("added", []))
+        changed.update(commit.get("modified", []))
+
+    if "telegram_outbox.txt" not in changed:
+        return jsonify({"ok": True, "ignored": "outbox not changed"}), 200
 
     if not LAST_CHAT_ID:
         return jsonify({"ok": False, "error": "No Telegram chat yet. Send /start to the bot."}), 409
 
-    body = request.get_json(silent=True) or {}
-    message = body.get("text", "")
-    if not isinstance(message, str) or not message.strip():
-        return jsonify({"ok": False, "error": "Provide non-empty text"}), 400
-
     try:
-        send_text(LAST_CHAT_ID, message.strip())
+        raw_url = "https://raw.githubusercontent.com/andreybin742-cmd/jarvis-360-bot/main/telegram_outbox.txt"
+        response = requests.get(raw_url, timeout=20)
+        response.raise_for_status()
+        message = response.text.strip()
+        if not message:
+            return jsonify({"ok": True, "ignored": "outbox is empty"}), 200
+
+        send_text(LAST_CHAT_ID, message)
+        logging.info("Delivered Telegram outbox to chat")
         return jsonify({"ok": True, "sent": True}), 200
-    except Exception as exc:
-        logging.exception("Push delivery failed")
-        return jsonify({"ok": False, "error": str(exc)}), 502
+    except Exception:
+        logging.exception("GitHub outbox delivery failed")
+        return jsonify({"ok": False, "error": "Delivery failed"}), 502
 
 @app.route("/webhook", methods=["POST"])
 def webhook():
@@ -160,10 +185,7 @@ def webhook():
             "/help — помощь"
         )
     else:
-        answer = (
-            "Принял! 👌\n"
-            "Пока доступны команды /station, /more и /help."
-        )
+        answer = "Принял! 👌\nПока доступны команды /station, /more и /help."
 
     try:
         send_text(chat_id, answer)
