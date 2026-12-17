@@ -1,0 +1,43 @@
+{
+  "timezone": "Asia/Novosibirsk",
+  "reminder_offsets_minutes": [
+    1440,
+    60
+  ],
+  "morning_summary_time": "07:00",
+  "events": [
+    {
+      "id": "haircut-2026-12-18-1700",
+      "date": "2026-12-18",
+      "time": "17:00",
+      "title": "Стрижка",
+      "category": "Личное",
+      "place": "",
+      "notes": "",
+      "status": "planned",
+      "reminders": true
+    },
+    {
+      "id": "volleyball-2026-12-19-1300",
+      "date": "2026-12-19",
+      "time": "13:00",
+      "title": "Волейбол",
+      "category": "Спорт",
+      "place": "",
+      "notes": "",
+      "status": "planned",
+      "reminders": true
+    },
+    {
+      "id": "all-around-final-2026-12-20-1000",
+      "date": "2026-12-20",
+      "time": "10:00",
+      "title": "Финал многоборья",
+      "category": "Спорт",
+      "place": "",
+      "notes": "",
+      "status": "planned",
+      "reminders": true
+    }
+  ]
+}
