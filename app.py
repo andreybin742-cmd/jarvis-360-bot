@@ -293,7 +293,7 @@ def github_webhook():
 
     try:
         if "telegram_outbox.json" in changed:
-            raw_url = "https://raw.githubusercontent.com/andreybin742-cmd/jarvis-360-bot/main/telegram_outbox.json"
+            raw_url = f"https://raw.githubusercontent.com/andreybin742-cmd/jarvis-360-bot/{delivery_id}/telegram_outbox.json"
             response = requests.get(raw_url, timeout=20)
             response.raise_for_status()
             payload_data = response.json()
