@@ -8,7 +8,7 @@ from collections import deque
 from urllib.parse import urlparse
 
 import requests
-from flask import Flask, request, jsonify, Response
+from flask import Flask, request, jsonify, Response, send_file
 
 app = Flask(__name__)
 logging.basicConfig(level=logging.INFO)
@@ -201,6 +201,18 @@ main{width:min(760px,100%);border:1px solid var(--line);border-radius:26px;backg
 .kicker{color:var(--cyan);letter-spacing:.22em;text-transform:uppercase;font-size:11px;font-weight:700}h1{font-size:clamp(34px,8vw,58px);line-height:1;margin:12px 0}p{color:var(--muted);line-height:1.7}.status{display:inline-flex;align-items:center;gap:9px;border:1px solid #285d55;background:#102b2a;color:#9ff5d8;border-radius:999px;padding:9px 14px;font-size:13px;margin:16px 0 28px}.dot{width:8px;height:8px;border-radius:50%;background:#5af0b5;box-shadow:0 0 12px #5af0b5}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:26px}.tile{border:1px solid var(--line);border-radius:16px;padding:17px;background:#0b1421}.tile b{display:block;margin-bottom:7px;color:#dff8ff}.tile span{font-size:13px;color:var(--muted);line-height:1.5}footer{margin-top:28px;color:#60748b;font-size:12px}
 </style></head><body><main><div class="mark">◈</div><div class="kicker">Personal digital headquarters</div><h1>JARVIS 360</h1><p>Персональный цифровой штаб. Канал доставки подготовленных отчётов, планов и файлов из ChatGPT в Telegram.</p><div class="status"><i class="dot"></i> СЕРВЕР В СЕТИ</div><div class="grid"><div class="tile"><b>01 / Информация</b><span>Исследования, подборки и аналитические материалы.</span></div><div class="tile"><b>02 / Планирование</b><span>Планы, задачи, инструкции и рабочие документы.</span></div><div class="tile"><b>03 / Доставка</b><span>Текстовые сообщения и файлы прямо в Telegram.</span></div></div><footer>JARVIS 360 · Secure delivery channel</footer></main></body></html>"""
     return Response(html, mimetype="text/html")
+
+@app.route("/calendar")
+def calendar_page():
+    return send_file("calendar.html")
+
+@app.route("/api/calendar")
+def calendar_api():
+    try:
+        return jsonify(load_calendar()), 200
+    except Exception:
+        log.exception("Calendar data unavailable")
+        return jsonify({"error": "Calendar data unavailable", "events": []}), 503
 
 @app.route("/health")
 def health():
