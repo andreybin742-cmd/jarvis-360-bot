@@ -202,7 +202,12 @@ def github_webhook():
     if not changed.intersection(relevant):
         return jsonify({"ok": True, "ignored": "no outbox change"}), 200
     if not LAST_CHAT_ID:
-        return jsonify({"ok": False, "error": "No Telegram chat. Send /start."}), 409
+        # A missing Telegram chat is a configuration state, not a failed GitHub delivery.
+        # Acknowledge the webhook to prevent GitHub retry storms; configure JARVIS_OWNER_ID
+        # in Render after sending /id to the bot, then redeliver any pending outbox commit.
+        log.warning("GitHub push received but Telegram chat is not registered; skipping delivery")
+        return jsonify({"ok": True, "deferred": True,
+                        "reason": "Telegram chat is not registered; send /start and configure JARVIS_OWNER_ID"}), 200
 
     delivery_id = payload.get("after") or payload.get("head_commit", {}).get("id")
     if delivery_id and delivery_id in DELIVERED_IDS:
