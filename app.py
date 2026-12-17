@@ -228,12 +228,18 @@ def internal_notify():
     if not LAST_CHAT_ID:
         return jsonify({"ok": False, "error": "Owner chat is not configured"}), 503
     payload = request.get_json(silent=True) or {}
-    message = str(payload.get("text", "")).strip()
-    if not message or len(message) > 3900:
-        return jsonify({"ok": False, "error": "Message must be 1-3900 characters"}), 400
     try:
+        if payload.get("type") == "file":
+            file_url = str(payload.get("file_url", "")).strip()
+            if not file_url:
+                return jsonify({"ok": False, "error": "file_url is required"}), 400
+            send_document(LAST_CHAT_ID, file_url, payload.get("filename"), payload.get("caption"))
+            return jsonify({"ok": True, "sent": True, "type": "file"}), 200
+        message = str(payload.get("text", "")).strip()
+        if not message or len(message) > 3900:
+            return jsonify({"ok": False, "error": "Message must be 1-3900 characters"}), 400
         send_plain_text(LAST_CHAT_ID, message)
-        return jsonify({"ok": True, "sent": True}), 200
+        return jsonify({"ok": True, "sent": True, "type": "text"}), 200
     except Exception:
         log.exception("Scheduled Telegram notification failed")
         return jsonify({"ok": False, "error": "Telegram delivery failed"}), 502
