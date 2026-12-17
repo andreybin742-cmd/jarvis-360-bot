@@ -13,9 +13,8 @@ CALENDAR_PATH = ROOT / "calendar.json"
 OUTBOX_PATH = ROOT / "telegram_outbox.json"
 LEGACY_PATH = ROOT / "telegram_outbox.txt"
 STATE_PATH = ROOT / "jarvis_state.json"
-BOT_TOKEN = os.environ.get("JARVIS_BOT_TOKEN", "").strip()
-OWNER_ID = os.environ.get("JARVIS_OWNER_ID", "").strip()
-API = f"https://api.telegram.org/bot{BOT_TOKEN}"
+JOB_SECRET = os.environ.get("JARVIS_JOB_SECRET", "").strip()
+NOTIFY_URL = "https://jarvis-360-bot.onrender.com/internal/notify"
 
 def load_json(path, default):
     try:
@@ -26,40 +25,43 @@ def load_json(path, default):
 def save_state(state):
     STATE_PATH.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
-def telegram(method, data):
-    if not BOT_TOKEN or not OWNER_ID:
-        raise RuntimeError("JARVIS_BOT_TOKEN and JARVIS_OWNER_ID must be configured as GitHub Actions secrets")
-    response = requests.post(f"{API}/{method}", json=data, timeout=30)
+def notify(payload):
+    if not JOB_SECRET:
+        raise RuntimeError("JARVIS_JOB_SECRET must be configured as a GitHub Actions secret")
+    response = requests.post(
+        NOTIFY_URL,
+        json=payload,
+        headers={"X-Jarvis-Job-Secret": JOB_SECRET},
+        timeout=35
+    )
     response.raise_for_status()
-    payload = response.json()
-    if not payload.get("ok"):
-        raise RuntimeError(f"Telegram API rejected {method}: {payload}")
-    return payload.get("result")
+    result = response.json()
+    if not result.get("ok"):
+        raise RuntimeError(f"JARVIS notification endpoint rejected delivery: {result}")
+    return result
 
 def send_text(text):
     text = str(text).strip()
     if not text:
         return
     for offset in range(0, len(text), 3900):
-        telegram("sendMessage", {
-            "chat_id": OWNER_ID,
-            "text": text[offset:offset + 3900],
-            "disable_web_page_preview": True
-        })
+        notify({"text": text[offset:offset + 3900]})
 
 def send_file(item):
     url = str(item.get("file_url", "")).strip()
     parsed = urlparse(url)
     if parsed.scheme != "https" or parsed.hostname not in {"raw.githubusercontent.com", "github.com"}:
         raise ValueError("Only HTTPS GitHub file links are allowed")
-    data = {"chat_id": OWNER_ID, "document": url}
-    if item.get("caption"):
-        data["caption"] = str(item["caption"])[:900]
-    telegram("sendDocument", data)
+    notify({
+        "type": "file",
+        "file_url": url,
+        "filename": item.get("filename"),
+        "caption": item.get("caption")
+    })
 
 def main():
-    if not BOT_TOKEN or not OWNER_ID:
-        raise RuntimeError("Missing GitHub Actions secrets: JARVIS_BOT_TOKEN / JARVIS_OWNER_ID")
+    if not JOB_SECRET:
+        raise RuntimeError("Missing GitHub Actions secret: JARVIS_JOB_SECRET")
 
     state = load_json(STATE_PATH, {"outbox_sent": [], "reminders_sent": [], "morning_sent": []})
     state.setdefault("outbox_sent", [])
