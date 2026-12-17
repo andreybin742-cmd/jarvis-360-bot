@@ -3,7 +3,8 @@ import json
 import logging
 import hmac
 import hashlib
-from datetime import date, timedelta
+from datetime import date, timedelta, datetime
+from zoneinfo import ZoneInfo
 from collections import deque
 from urllib.parse import urlparse
 
@@ -129,7 +130,7 @@ def load_calendar():
     return data
 
 def calendar_text(days=7):
-    today = date.today()
+    today = datetime.now(ZoneInfo('Asia/Novosibirsk')).date()
     end = today + timedelta(days=days)
     data = load_calendar()
     events = []
@@ -142,7 +143,7 @@ def calendar_text(days=7):
             events.append(event)
     events.sort(key=lambda e: (e.get('date', ''), e.get('time', '23:59')))
     if not events:
-        return '▦ <b>JARVIS · ПЛАНЫ</b>\\n\\nНа этот период пока ничего не запланировано.'
+        return '▦ <b>JARVIS · ПЛАНЫ</b>\n\nНа этот период пока ничего не запланировано.'
     lines = ['▦ <b>JARVIS · ПЛАНЫ</b>', '']
     previous = None
     for event in events:
@@ -152,12 +153,12 @@ def calendar_text(days=7):
                 label = date.fromisoformat(previous).strftime('%d.%m.%Y')
             except ValueError:
                 label = previous
-            lines.append('\\n<b>' + label + '</b>')
+            lines.append('\n<b>' + label + '</b>')
         item = '• <b>' + str(event.get('time', 'Весь день')) + '</b> — ' + str(event.get('title', 'Без названия'))
         if event.get('place'): item += ' · ' + str(event['place'])
         lines.append(item)
     lines.extend(['', 'Полный календарь: https://jarvis-360-bot.onrender.com/calendar'])
-    return '\\n'.join(lines)
+    return '\n'.join(lines)
 
 def status_text():
     return (
@@ -181,6 +182,8 @@ def setup_webhook():
                 {"command": "start", "description": "Открыть главное меню"},
                 {"command": "menu", "description": "Показать меню JARVIS"},
                 {"command": "status", "description": "Проверить состояние системы"},
+                {"command": "calendar", "description": "Планы на неделю"},
+                {"command": "today", "description": "Планы на сегодня"},
                 {"command": "help", "description": "Как пользоваться JARVIS"},
                 {"command": "id", "description": "Показать ID этого чата"}
             ]})
