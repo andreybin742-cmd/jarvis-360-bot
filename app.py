@@ -20,6 +20,7 @@ SECRET = os.environ.get("WEBHOOK_SECRET")
 GITHUB_WEBHOOK_SECRET = os.environ.get("GITHUB_WEBHOOK_SECRET")
 BASE_URL = os.environ.get("RENDER_EXTERNAL_URL")
 OWNER_CHAT_ID = os.environ.get("JARVIS_OWNER_ID")
+JOB_SECRET = os.environ.get("JARVIS_JOB_SECRET")
 
 LAST_CHAT_ID = int(OWNER_CHAT_ID) if OWNER_CHAT_ID and OWNER_CHAT_ID.isdigit() else None
 DELIVERED_IDS = set()
@@ -216,6 +217,26 @@ def calendar_api():
     except Exception:
         log.exception("Calendar data unavailable")
         return jsonify({"error": "Calendar data unavailable", "events": []}), 503
+
+@app.route("/internal/notify", methods=["POST"])
+def internal_notify():
+    if not JOB_SECRET:
+        return jsonify({"ok": False, "error": "Scheduler secret is not configured"}), 503
+    supplied = request.headers.get("X-Jarvis-Job-Secret", "")
+    if not hmac.compare_digest(supplied, JOB_SECRET):
+        return jsonify({"ok": False, "error": "Unauthorized"}), 401
+    if not LAST_CHAT_ID:
+        return jsonify({"ok": False, "error": "Owner chat is not configured"}), 503
+    payload = request.get_json(silent=True) or {}
+    message = str(payload.get("text", "")).strip()
+    if not message or len(message) > 3900:
+        return jsonify({"ok": False, "error": "Message must be 1-3900 characters"}), 400
+    try:
+        send_plain_text(LAST_CHAT_ID, message)
+        return jsonify({"ok": True, "sent": True}), 200
+    except Exception:
+        log.exception("Scheduled Telegram notification failed")
+        return jsonify({"ok": False, "error": "Telegram delivery failed"}), 502
 
 @app.route("/health")
 def health():
