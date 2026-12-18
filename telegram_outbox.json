@@ -1,12 +1,54 @@
 {
   "enabled": true,
   "items": [
-    {"id":"jarvis-test-20261218-0002","type":"text","text":"тест","enabled":true},
-    {"id":"jarvis-test-0111-20261218","type":"text","text":"ТЕСТ 01:11","enabled":true},
-    {"id":"novosibirsk-weather-2026-12-18-0700","type":"text","enabled":true,"text":"🌤 ПОГОДА В НОВОСИБИРСКЕ — ПЯТНИЦА, 18 ДЕКАБРЯ 2026\n\nУтро: −17 °C, ощущается как −23 °C.\nДнём: −15 °C, ощущается как −21 °C.\nВечером: −14 °C, ощущается как −20 °C.\n\n☁️ Облачно, по прогнозу без существенных осадков. Южный ветер около 4 м/с.\n\n🧣 Рекомендация: тёплая зимняя куртка, шапка, перчатки и утеплённая обувь обязательны — по ощущениям заметно холоднее фактической температуры. На дорогах возможны зимняя скользкость и локальный гололёд; держите дистанцию и избегайте резких торможений.\n\nИсточник: Яндекс Погода, прогноз на 18.12.2026 (обновлённая дневная почасовая сводка): https://yandex.ru/pogoda/ru/novosibirsk/details/14-day-weather\nСверка: Гидрометцентр России — https://meteoinfo.ru/forecasts5000/russia/novosibirsk-area/novosibirsk"},
-    {"id":"word-test-20261218-001","type":"file","file_url":"https://raw.githubusercontent.com/andreybin742-cmd/jarvis-360-bot/main/privet_test.docx","filename":"privet_test.docx","caption":"Привет, тест!","enabled":true},
-    {"id":"jarvis-image-test-20261218-01","type":"file","file_url":"https://raw.githubusercontent.com/andreybin742-cmd/jarvis-360-bot/main/jarvis360_test.svg","filename":"JARVIS_360_test_image.svg","caption":"Тест доставки изображения JARVIS 360","enabled":true},
-    {"id":"jarvis-original-robot-cat-20261218-01","type":"file","file_url":"https://raw.githubusercontent.com/andreybin742-cmd/jarvis-360-bot/main/jarvis360_original_robot_cat.jpg","filename":"JARVIS_360_robot_cat.jpg","caption":"Вот та самая картинка — робот JARVIS 360 с кружкой и котом 🐱","enabled":true}
+    {
+      "id": "jarvis-test-20261218-0002",
+      "type": "text",
+      "text": "тест",
+      "enabled": true
+    },
+    {
+      "id": "jarvis-test-0111-20261218",
+      "type": "text",
+      "text": "ТЕСТ 01:11",
+      "enabled": true
+    },
+    {
+      "id": "novosibirsk-weather-2026-12-18-0700",
+      "type": "text",
+      "enabled": true,
+      "text": "🌤 ПОГОДА В НОВОСИБИРСКЕ — ПЯТНИЦА, 18 ДЕКАБРЯ 2026\n\nУтро: −17 °C, ощущается как −23 °C.\nДнём: −15 °C, ощущается как −21 °C.\nВечером: −14 °C, ощущается как −20 °C.\n\n☁️ Облачно, по прогнозу без существенных осадков. Южный ветер около 4 м/с.\n\n🧣 Рекомендация: тёплая зимняя куртка, шапка, перчатки и утеплённая обувь обязательны — по ощущениям заметно холоднее фактической температуры. На дорогах возможны зимняя скользкость и локальный гололёд; держите дистанцию и избегайте резких торможений.\n\nИсточник: Яндекс Погода, прогноз на 18.12.2026 (обновлённая дневная почасовая сводка): https://yandex.ru/pogoda/ru/novosibirsk/details/14-day-weather\nСверка: Гидрометцентр России — https://meteoinfo.ru/forecasts5000/russia/novosibirsk-area/novosibirsk"
+    },
+    {
+      "id": "word-test-20261218-001",
+      "type": "file",
+      "file_url": "https://raw.githubusercontent.com/andreybin742-cmd/jarvis-360-bot/main/privet_test.docx",
+      "filename": "privet_test.docx",
+      "caption": "Привет, тест!",
+      "enabled": true
+    },
+    {
+      "id": "jarvis-image-test-20261218-01",
+      "type": "file",
+      "file_url": "https://raw.githubusercontent.com/andreybin742-cmd/jarvis-360-bot/main/jarvis360_test.svg",
+      "filename": "JARVIS_360_test_image.svg",
+      "caption": "Тест доставки изображения JARVIS 360",
+      "enabled": true
+    },
+    {
+      "id": "jarvis-original-robot-cat-20261218-01",
+      "type": "file",
+      "file_url": "https://raw.githubusercontent.com/andreybin742-cmd/jarvis-360-bot/main/jarvis360_original_robot_cat.jpg",
+      "filename": "JARVIS_360_robot_cat.jpg",
+      "caption": "Вот та самая картинка — робот JARVIS 360 с кружкой и котом 🐱",
+      "enabled": true
+    },
+    {
+      "id": "polycom-group700-price-research-20261218-01",
+      "type": "text",
+      "text": "📊 POLYCOM REALPRESENCE GROUP 700 — цены в России\nСрез найденных предложений: 18.12.2026. Цены интернет-магазинов, наличие и комплектацию нужно подтвердить у продавца.\n\n1) Кодек ONLY, Full HD / 1080p\n• ВТК Связь — 1 446 317 ₽, артикул 7200-65466-114, указано разрешение 1920×1080, под заказ.\nhttps://www.vtkt.ru/catalog/telepresence/systems/realpresence_group/\n\n2) Кодек ONLY, базовая версия 720p (Full HD может требовать отдельной лицензии)\n• goodstor — 965 890 ₽, указано «в наличии», артикул 7200-65466-022.\nhttps://www.goodstor.ru/manufacturers/Polycom.html\n• SRV-TRADE — 976 364 ₽ с НДС, указано «в наличии», кодек без камеры и микрофонной решётки.\nhttps://srv-trade.ru/catalog/sistemy_konferents_svyazi/sistemy_konferents_svyazi_polycom/videoterminaly_polycom/\n• telecom-sales — 407 085 ₽, но «нет в наличии», под заказ; цену и возможность поставки обязательно уточнить.\nhttps://telecom-sales.ru/brand/poly/\n\n3) Комплекты с камерой/микрофоном (не только кодек)\n• goodstor — 1 134 640 ₽, Group 700 с EagleEye IV-12x, под заказ.\nhttps://www.goodstor.ru/manufacturers/Polycom.html\n• SRV-TRADE — 1 546 413 ₽ с НДС, комплект Group 700-720p с камерой EagleEye IV-12x и микрофонной решёткой, заявлено наличие.\nhttps://srv-trade.ru/catalog/sistemy_konferents_svyazi/sistemy_konferents_svyazi_polycom/videoterminaly_polycom/\n\n4) Ещё один ориентир\n• D2Office: конфигурация Group 700-1080p — от 3 071 872 ₽ (на странице указаны варианты и дополнительные опции; цену надо перепроверять).\nhttps://www.d2office.ru/polycom-realpresence-group-700.html\n\nВАЖНО ПЕРЕД ПОКУПКОЙ:\n• Не путать «720p codec» и активированный Full HD 1080p. Уточнить, включена ли лицензия 1080p и поддерживается ли 1080p60.\n• Сверить точный SKU, региональную версию, сервисный контракт/обновления, пульт, блок питания и комплект кабелей.\n• Цены на старое оборудование могут быть устаревшими или формальными; запросить письменное КП и подтверждение реального склада.\n\nИТОГО: по найденным российским карточкам ориентир на один кодек — примерно 0,97–1,45 млн ₽ для предложений с опубликованной ценой; комплект с камерой и микрофоном — около 1,13–1,55 млн ₽. Самая низкая цена 407 085 ₽ отмечена как отсутствие товара, поэтому не считаю её подтверждённой рыночной ценой.",
+      "enabled": true
+    }
   ],
   "instructions": "Append delivery items with unique id. type=text uses text; type=file uses file_url, filename, and optional caption. Supported file URLs: HTTPS GitHub or raw.githubusercontent.com."
 }
