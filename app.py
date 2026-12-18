@@ -104,13 +104,34 @@ def send_document(chat_id, file_url, filename=None, caption=None):
         "raw.githubusercontent.com", "github.com"
     }:
         raise ValueError("Only HTTPS GitHub file links are allowed")
-    data = {"chat_id": chat_id, "document": file_url}
+
+    # Download the file ourselves and upload it as multipart data.
+    # Telegram URL-fetching can reject otherwise valid GitHub raw links.
+    download = requests.get(file_url, timeout=30)
+    download.raise_for_status()
+    if not download.content:
+        raise ValueError("The requested document is empty")
+
+    safe_name = filename or parsed.path.rsplit("/", 1)[-1] or "document"
+    data = {"chat_id": str(chat_id)}
     if caption:
         data["caption"] = caption[:900]
         data["parse_mode"] = "HTML"
-    if filename:
-        data["disable_content_type_detection"] = False
-    telegram("sendDocument", data)
+
+    response = requests.post(
+        f"https://api.telegram.org/bot{TOKEN}/sendDocument",
+        data=data,
+        files={"document": (safe_name, download.content, "application/octet-stream")},
+        timeout=60
+    )
+    try:
+        payload = response.json()
+    except ValueError:
+        response.raise_for_status()
+        raise RuntimeError("Telegram returned a non-JSON response")
+    if not response.ok or not payload.get("ok"):
+        raise RuntimeError(f"Telegram sendDocument failed: {payload}")
+    return payload.get("result")
 
 def remember_delivery(delivery_id):
     if not delivery_id or delivery_id in DELIVERED_IDS:
