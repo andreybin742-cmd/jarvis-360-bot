@@ -1,5 +1,8 @@
 import os
 import json
+import mimetypes
+import ipaddress
+import socket
 import logging
 import hmac
 import hashlib
@@ -98,21 +101,45 @@ def send_plain_text(chat_id, message):
             "disable_web_page_preview": True
         })
 
+MAX_TELEGRAM_FILE_BYTES = 49 * 1024 * 1024
+
+def validate_public_https_url(url):
+    parsed = urlparse(str(url or "").strip())
+    if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
+        raise ValueError("File links must use a public HTTPS address")
+    try:
+        addresses = socket.getaddrinfo(parsed.hostname, 443, type=socket.SOCK_STREAM)
+    except socket.gaierror as exc:
+        raise ValueError("The file host could not be resolved") from exc
+    if not addresses:
+        raise ValueError("The file host has no public address")
+    for address in addresses:
+        ip = ipaddress.ip_address(address[4][0])
+        if not ip.is_global:
+            raise ValueError("Private and local file hosts are not allowed")
+    return parsed
+
 def send_document(chat_id, file_url, filename=None, caption=None):
-    parsed = urlparse(file_url)
-    if parsed.scheme != "https" or parsed.hostname not in {
-        "raw.githubusercontent.com", "github.com"
-    }:
-        raise ValueError("Only HTTPS GitHub file links are allowed")
-
-    # Download the file ourselves and upload it as multipart data.
-    # Telegram URL-fetching can reject otherwise valid GitHub raw links.
-    download = requests.get(file_url, timeout=30)
+    parsed = validate_public_https_url(file_url)
+    download = requests.get(file_url, timeout=45, allow_redirects=True, stream=True)
     download.raise_for_status()
-    if not download.content:
-        raise ValueError("The requested document is empty")
+    final_parsed = validate_public_https_url(download.url)
+    chunks = []
+    total = 0
+    for chunk in download.iter_content(chunk_size=1024 * 1024):
+        if not chunk:
+            continue
+        total += len(chunk)
+        if total > MAX_TELEGRAM_FILE_BYTES:
+            raise ValueError("File exceeds Telegram's 50 MB Bot API upload limit")
+        chunks.append(chunk)
+    content = b"".join(chunks)
+    if not content:
+        raise ValueError("The requested file is empty")
 
-    safe_name = filename or parsed.path.rsplit("/", 1)[-1] or "document"
+    safe_name = filename or final_parsed.path.rsplit("/", 1)[-1] or parsed.path.rsplit("/", 1)[-1] or "document"
+    safe_name = safe_name.replace("/", "_").replace(chr(92), "_")[:200]
+    mime_type = mimetypes.guess_type(safe_name)[0] or "application/octet-stream"
     data = {"chat_id": str(chat_id)}
     if caption:
         data["caption"] = caption[:900]
@@ -121,8 +148,8 @@ def send_document(chat_id, file_url, filename=None, caption=None):
     response = requests.post(
         f"https://api.telegram.org/bot{TOKEN}/sendDocument",
         data=data,
-        files={"document": (safe_name, download.content, "application/octet-stream")},
-        timeout=60
+        files={"document": (safe_name, content, mime_type)},
+        timeout=90
     )
     try:
         payload = response.json()
