@@ -50,8 +50,8 @@ def send_text(text):
 def send_file(item):
     url = str(item.get("file_url", "")).strip()
     parsed = urlparse(url)
-    if parsed.scheme != "https" or parsed.hostname not in {"raw.githubusercontent.com", "github.com"}:
-        raise ValueError("Only HTTPS GitHub file links are allowed")
+    if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
+        raise ValueError("File links must use a public HTTPS address")
     notify({
         "type": "file",
         "file_url": url,
