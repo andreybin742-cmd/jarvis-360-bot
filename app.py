@@ -78,6 +78,9 @@ def menu_keyboard():
             [
                 {"text": "▦ Мой календарь", "callback_data": "calendar"},
                 {"text": "✦ О JARVIS 360", "callback_data": "about"}
+            ],
+            [
+                {"text": "☑ Задачи на сегодня", "callback_data": "tasks_today"}
             ]
         ]
     }
@@ -368,6 +371,8 @@ def webhook():
                     send_text(chat_id, status_text(), with_menu=True)
                 elif data == "calendar":
                     send_text(chat_id, calendar_text(7), with_menu=True)
+                elif data in ("tasks_today", "today"):
+                    send_text(chat_id, calendar_text(1), with_menu=True)
                 elif data == "about":
                     send_text(chat_id,
                         "◈ <b>JARVIS 360</b>\n\n"
