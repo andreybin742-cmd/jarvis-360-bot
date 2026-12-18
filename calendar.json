@@ -18,6 +18,17 @@
       "reminders": true
     },
     {
+      "id": "call-vyacheslav-2026-12-18-1300",
+      "date": "2026-12-18",
+      "time": "13:00",
+      "title": "Позвонить Вячеславу",
+      "category": "Личное",
+      "place": "",
+      "notes": "",
+      "status": "planned",
+      "reminders": true
+    },
+    {
       "id": "volleyball-2026-12-19-1300",
       "date": "2026-12-19",
       "time": "13:00",
