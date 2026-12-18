@@ -133,8 +133,10 @@ def main():
         for offset in offsets:
             target = event_dt - timedelta(minutes=int(offset))
             age = (now - target).total_seconds()
-            # Runs every five minutes; the wider window tolerates GitHub queue delays.
-            if 0 <= age <= 20 * 60:
+            # GitHub scheduled workflows can be delayed or skipped. Catch up while
+            # the event is still in the future instead of silently losing reminders.
+            grace_seconds = 30 * 60 * 60 if int(offset) >= 1440 else 6 * 60 * 60
+            if 0 <= age <= grace_seconds:
                 key = f'{event.get("id", event["date"] + event.get("time", ""))}:{offset}'
                 if key in reminders_sent:
                     continue
