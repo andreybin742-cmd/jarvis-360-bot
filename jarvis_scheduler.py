@@ -135,7 +135,7 @@ def main():
             age = (now - target).total_seconds()
             # GitHub scheduled workflows can be delayed or skipped. Catch up while
             # the event is still in the future instead of silently losing reminders.
-            grace_seconds = 30 * 60 * 60 if int(offset) >= 1440 else 6 * 60 * 60
+            grace_seconds = 3 * 60 * 60 if int(offset) >= 1440 else 6 * 60 * 60
             if 0 <= age <= grace_seconds:
                 key = f'{event.get("id", event["date"] + event.get("time", ""))}:{offset}'
                 if key in reminders_sent:
