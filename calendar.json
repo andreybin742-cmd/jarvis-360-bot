@@ -38,6 +38,17 @@
       "notes": "",
       "status": "planned",
       "reminders": true
+    },
+    {
+      "id": "pediatrician-2027-01-19-0900",
+      "date": "2027-01-19",
+      "time": "09:00",
+      "title": "Визит к педиатру",
+      "category": "Личное",
+      "place": "",
+      "notes": "Утром до 12:00; точное время приёма уточнить.",
+      "status": "planned",
+      "reminders": true
     }
   ]
 }
