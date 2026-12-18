@@ -11,7 +11,11 @@
     "polycom-group700-price-research-20261218-01",
     "word-test-20261218-001"
   ],
-  "reminders_sent": [],
+  "reminders_sent": [
+    "call-vyacheslav-2026-12-18-1600:1440",
+    "haircut-2026-12-18-1700:1440",
+    "volleyball-2026-12-19-1300:1440"
+  ],
   "morning_sent": [
     "2026-12-18"
   ]
