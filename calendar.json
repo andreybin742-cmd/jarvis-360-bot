@@ -40,9 +40,9 @@
       "reminders": true
     },
     {
-      "id": "pediatrician-2027-01-19-0900",
+      "id": "pediatrician-2027-01-19-1000",
       "date": "2027-01-19",
-      "time": "09:00",
+      "time": "10:00",
       "title": "Визит к педиатру",
       "category": "Личное",
       "place": "",
