@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+<defs>
+ <radialGradient id="bg"><stop stop-color="#173d5b"/><stop offset=".55" stop-color="#091827"/><stop offset="1" stop-color="#030812"/></radialGradient>
+ <linearGradient id="cyan"><stop stop-color="#5af2ff"/><stop offset="1" stop-color="#2686d8"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="1200" height="800" fill="url(#bg)"/>
+<g fill="none" stroke="#3fc9ed" opacity=".18"><circle cx="600" cy="365" r="290"/><circle cx="600" cy="365" r="250"/><circle cx="600" cy="365" r="210"/><path d="M80 365H1120M600 40V690M180 145L1020 585M1020 145L180 585"/></g>
+<g fill="none" stroke="url(#cyan)" stroke-width="3" filter="url(#glow)">
+ <circle cx="600" cy="365" r="188" stroke-dasharray="8 15"/><circle cx="600" cy="365" r="158" stroke-width="2" stroke-dasharray="150 18 40 22"/>
+ <path d="M600 175V230M600 500V555M410 365H465M735 365H790"/>
+ <path d="M480 300L600 235L720 300L720 430L600 495L480 430Z" stroke-width="2"/>
+</g>
+<circle cx="600" cy="365" r="104" fill="#071522" stroke="#63eaff" stroke-width="3" filter="url(#glow)"/>
+<circle cx="600" cy="365" r="78" fill="none" stroke="#268fc2" stroke-width="2"/>
+<path d="M600 307L648 365L600 423L552 365Z" fill="#0d3047" stroke="#70efff" stroke-width="3"/>
+<circle cx="600" cy="365" r="18" fill="#a5f8ff" filter="url(#glow)"/>
+<g fill="#8cefff" font-family="Arial,sans-serif" text-anchor="middle">
+ <text x="600" y="80" font-size="20" letter-spacing="9">PERSONAL DIGITAL HEADQUARTERS</text>
+ <text x="600" y="650" font-size="62" font-weight="bold" letter-spacing="8">JARVIS 360</text>
+ <text x="600" y="695" font-size="18" letter-spacing="5" opacity=".7">SYSTEM ONLINE · SECURE CHANNEL</text>
+</g>
+<g fill="#8cefff" font-family="Arial,sans-serif" font-size="14" opacity=".8">
+ <text x="92" y="230">CORE STATUS: ACTIVE</text><text x="92" y="254">NETWORK: SECURE</text><text x="900" y="230">AI INTERFACE</text><text x="900" y="254">SIGNAL: STABLE</text>
+ <text x="92" y="555">NODE 01 / DATA</text><text x="900" y="555">NODE 02 / CONTROL</text>
+</g>
+<g fill="none" stroke="#4adfff" stroke-width="2" opacity=".6"><path d="M70 180h150l25 25h70M980 180h80v55h70M70 580h130l30 30h70M930 610h90l30-30h80"/></g>
+</svg>
