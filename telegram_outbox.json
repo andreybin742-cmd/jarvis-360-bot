@@ -1,40 +1,12 @@
 {
   "enabled": true,
   "items": [
-    {
-      "id": "jarvis-test-20261218-0002",
-      "type": "text",
-      "text": "тест",
-      "enabled": true
-    },
-    {
-      "id": "jarvis-test-0111-20261218",
-      "type": "text",
-      "text": "ТЕСТ 01:11",
-      "enabled": true
-    },
-    {
-      "id": "novosibirsk-weather-2026-12-18-0700",
-      "type": "text",
-      "enabled": true,
-      "text": "🌤 ПОГОДА В НОВОСИБИРСКЕ — ПЯТНИЦА, 18 ДЕКАБРЯ 2026\n\nУтро: −17 °C, ощущается как −23 °C.\nДнём: −15 °C, ощущается как −21 °C.\nВечером: −14 °C, ощущается как −20 °C.\n\n☁️ Облачно, по прогнозу без существенных осадков. Южный ветер около 4 м/с.\n\n🧣 Рекомендация: тёплая зимняя куртка, шапка, перчатки и утеплённая обувь обязательны — по ощущениям заметно холоднее фактической температуры. На дорогах возможны зимняя скользкость и локальный гололёд; держите дистанцию и избегайте резких торможений.\n\nИсточник: Яндекс Погода, прогноз на 18.12.2026 (обновлённая дневная почасовая сводка): https://yandex.ru/pogoda/ru/novosibirsk/details/14-day-weather\nСверка: Гидрометцентр России — https://meteoinfo.ru/forecasts5000/russia/novosibirsk-area/novosibirsk"
-    },
-    {
-      "id": "word-test-20261218-001",
-      "type": "file",
-      "file_url": "https://raw.githubusercontent.com/andreybin742-cmd/jarvis-360-bot/main/privet_test.docx",
-      "filename": "privet_test.docx",
-      "caption": "Привет, тест!",
-      "enabled": true
-    },
-    {
-      "id": "jarvis-image-test-20261218-01",
-      "type": "file",
-      "file_url": "https://raw.githubusercontent.com/andreybin742-cmd/jarvis-360-bot/main/jarvis360_test.svg",
-      "filename": "JARVIS_360_test_image.svg",
-      "caption": "Тест доставки изображения JARVIS 360",
-      "enabled": true
-    }
+    {"id":"jarvis-test-20261218-0002","type":"text","text":"тест","enabled":true},
+    {"id":"jarvis-test-0111-20261218","type":"text","text":"ТЕСТ 01:11","enabled":true},
+    {"id":"novosibirsk-weather-2026-12-18-0700","type":"text","enabled":true,"text":"🌤 ПОГОДА В НОВОСИБИРСКЕ — ПЯТНИЦА, 18 ДЕКАБРЯ 2026\n\nУтро: −17 °C, ощущается как −23 °C.\nДнём: −15 °C, ощущается как −21 °C.\nВечером: −14 °C, ощущается как −20 °C.\n\n☁️ Облачно, по прогнозу без существенных осадков. Южный ветер около 4 м/с.\n\n🧣 Рекомендация: тёплая зимняя куртка, шапка, перчатки и утеплённая обувь обязательны — по ощущениям заметно холоднее фактической температуры. На дорогах возможны зимняя скользкость и локальный гололёд; держите дистанцию и избегайте резких торможений.\n\nИсточник: Яндекс Погода, прогноз на 18.12.2026 (обновлённая дневная почасовая сводка): https://yandex.ru/pogoda/ru/novosibirsk/details/14-day-weather\nСверка: Гидрометцентр России — https://meteoinfo.ru/forecasts5000/russia/novosibirsk-area/novosibirsk"},
+    {"id":"word-test-20261218-001","type":"file","file_url":"https://raw.githubusercontent.com/andreybin742-cmd/jarvis-360-bot/main/privet_test.docx","filename":"privet_test.docx","caption":"Привет, тест!","enabled":true},
+    {"id":"jarvis-image-test-20261218-01","type":"file","file_url":"https://raw.githubusercontent.com/andreybin742-cmd/jarvis-360-bot/main/jarvis360_test.svg","filename":"JARVIS_360_test_image.svg","caption":"Тест доставки изображения JARVIS 360","enabled":true},
+    {"id":"jarvis-original-robot-cat-20261218-01","type":"file","file_url":"https://raw.githubusercontent.com/andreybin742-cmd/jarvis-360-bot/main/jarvis360_original_robot_cat.jpg","filename":"JARVIS_360_robot_cat.jpg","caption":"Вот та самая картинка — робот JARVIS 360 с кружкой и котом 🐱","enabled":true}
   ],
   "instructions": "Append delivery items with unique id. type=text uses text; type=file uses file_url, filename, and optional caption. Supported file URLs: HTTPS GitHub or raw.githubusercontent.com."
 }
