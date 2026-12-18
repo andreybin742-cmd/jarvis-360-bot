@@ -1,8 +1,11 @@
 {
   "outbox_sent": [
     "jarvis-test-0111-20261218",
-    "jarvis-test-20261218-0002"
+    "jarvis-test-20261218-0002",
+    "novosibirsk-weather-2026-12-18-0700"
   ],
   "reminders_sent": [],
-  "morning_sent": []
+  "morning_sent": [
+    "2026-12-18"
+  ]
 }
