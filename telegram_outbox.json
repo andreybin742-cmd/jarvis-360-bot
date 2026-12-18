@@ -26,6 +26,14 @@
       "filename": "privet_test.docx",
       "caption": "Привет, тест!",
       "enabled": true
+    },
+    {
+      "id": "jarvis-image-test-20261218-01",
+      "type": "file",
+      "file_url": "https://raw.githubusercontent.com/andreybin742-cmd/jarvis-360-bot/main/jarvis360_test.svg",
+      "filename": "JARVIS_360_test_image.svg",
+      "caption": "Тест доставки изображения JARVIS 360",
+      "enabled": true
     }
   ],
   "instructions": "Append delivery items with unique id. type=text uses text; type=file uses file_url, filename, and optional caption. Supported file URLs: HTTPS GitHub or raw.githubusercontent.com."
