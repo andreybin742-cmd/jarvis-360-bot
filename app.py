@@ -181,8 +181,24 @@ def load_calendar():
         raise ValueError('Invalid calendar data')
     return data
 
+def event_is_finished(event, now=None):
+    if event.get("status") in ("completed", "done"):
+        return True
+    try:
+        timezone = ZoneInfo("Asia/Novosibirsk")
+        now = now or datetime.now(timezone)
+        event_dt = datetime.fromisoformat(
+            f"{event['date']}T{event.get('time', '23:59')}"
+        ).replace(tzinfo=timezone)
+        return event_dt < now
+    except (KeyError, ValueError):
+        return False
+
 def calendar_text(days=7):
-    today = datetime.now(ZoneInfo('Asia/Novosibirsk')).date()
+    timezone = ZoneInfo("Asia/Novosibirsk")
+    now = datetime.now(timezone)
+    today = now.date()
+    start = today - timedelta(days=30)
     end = today + timedelta(days=days)
     data = load_calendar()
     events = []
@@ -191,11 +207,11 @@ def calendar_text(days=7):
             event_date = date.fromisoformat(str(event.get('date', '')))
         except ValueError:
             continue
-        if today <= event_date < end and event.get('status') != 'cancelled':
+        if start <= event_date < end and event.get('status') != 'cancelled':
             events.append(event)
     events.sort(key=lambda e: (e.get('date', ''), e.get('time', '23:59')))
     if not events:
-        return '▦ <b>JARVIS · ПЛАНЫ</b>\n\nНа этот период пока ничего не запланировано.'
+        return '▦ <b>JARVIS · ПЛАНЫ</b>\\n\\nНа этот период пока ничего не запланировано.'
     lines = ['▦ <b>JARVIS · ПЛАНЫ</b>', '']
     previous = None
     for event in events:
@@ -205,12 +221,16 @@ def calendar_text(days=7):
                 label = date.fromisoformat(previous).strftime('%d.%m.%Y')
             except ValueError:
                 label = previous
-            lines.append('\n<b>' + label + '</b>')
-        item = '• <b>' + str(event.get('time', 'Весь день')) + '</b> — ' + str(event.get('title', 'Без названия'))
+            lines.append('\\n<b>' + label + '</b>')
+        finished = event_is_finished(event, now)
+        title = str(event.get('title', 'Без названия'))
+        item = '• <b>' + str(event.get('time', 'Весь день')) + '</b> — '
+        item += ('<s>' + title + '</s>  ✓ <i>Выполнено</i>' if finished else '<b>' + title + '</b>')
         if event.get('place'): item += ' · ' + str(event['place'])
         lines.append(item)
-    lines.extend(['', 'Полный календарь: https://jarvis-360-bot.onrender.com/calendar'])
-    return '\n'.join(lines)
+    lines.extend(['', '✓ Выполнено — прошедшие или отмеченные завершёнными дела.',
+                  'Полный календарь: https://jarvis-360-bot.onrender.com/calendar'])
+    return '\\n'.join(lines)
 
 def status_text():
     return (
