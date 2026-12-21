@@ -59,6 +59,22 @@ def send_file(item):
         "caption": item.get("caption")
     })
 
+def weather_report(city):
+    response = requests.get('https://wttr.in/Novosibirsk?format=j1', headers={'User-Agent': 'JARVIS360/1.0'}, timeout=25)
+    response.raise_for_status()
+    payload = response.json()
+    current = payload['current_condition'][0]
+    today = payload['weather'][0]
+    description = current.get('weatherDesc', [{}])[0].get('value', 'Погодные условия')
+    low, high = today.get('mintempC', '—'), today.get('maxtempC', '—')
+    temp, feels = current.get('temp_C', '—'), current.get('FeelsLikeC', '—')
+    wind, humidity = current.get('windspeedKmph', '—'), current.get('humidity', '—')
+    rain = max([int(x.get('chanceofrain', 0) or 0) for x in today.get('hourly', [])] or [0])
+    desc = description.lower()
+    icon = '🌧️' if any(w in desc for w in ('rain', 'drizzle', 'shower')) else ('❄️' if any(w in desc for w in ('snow', 'sleet', 'blizzard')) else ('⛈️' if 'thunder' in desc else ('☀️' if 'sun' in desc or 'clear' in desc else ('☁️' if 'cloud' in desc or 'overcast' in desc else '🌤️'))))
+    return (f'☀️ JARVIS 360 · ПОГОДА\n📍 Новосибирск · {datetime.now(ZoneInfo("Asia/Novosibirsk")).strftime("%d.%m.%Y")}\n\n{icon} {description}\n🌡 Сейчас: {temp}°C · ощущается как {feels}°C\n↕️ За день: {low}…{high}°C\n💨 Ветер: {wind} км/ч · влажность: {humidity}%\n🌧 Вероятность дождя сегодня: {rain}%')
+
+
 def main():
     if not JOB_SECRET:
         raise RuntimeError("Missing GitHub Actions secret: JARVIS_JOB_SECRET")
@@ -67,9 +83,10 @@ def main():
     state.setdefault("outbox_sent", [])
     state.setdefault("reminders_sent", [])
     state.setdefault("morning_sent", [])
+    state.setdefault("weather_sent", [])
     outbox_sent = set(state["outbox_sent"])
     reminders_sent = set(state["reminders_sent"])
-    morning_sent = set(state["morning_sent"])
+    weather_sent = set(state["weather_sent"])
     errors = []
 
     # Process the current outbox idempotently. The state file is committed by
@@ -158,37 +175,19 @@ def main():
                     errors.append(f"reminder {key}: {exc}")
                     print(f"ERROR reminder {key}: {exc}")
 
-    # Daily digest: sent once after 07:00 Novosibirsk time, on the first
-    # scheduled run that reaches the morning window.
+    # Send actual weather once per day, not a generic morning agenda.
     today_key = now.date().isoformat()
-    if now.strftime("%H:%M") >= calendar.get("morning_summary_time", "07:00") and today_key not in morning_sent:
-        upcoming = []
-        for event in events:
-            if not isinstance(event, dict) or event.get("status") == "cancelled":
-                continue
-            try:
-                event_date = datetime.fromisoformat(f'{event["date"]}T{event.get("time", "09:00")}').replace(tzinfo=timezone)
-            except (KeyError, ValueError):
-                continue
-            if now.date() <= event_date.date() <= (now + timedelta(days=7)).date() and event_date >= now:
-                upcoming.append(event)
-        upcoming.sort(key=lambda e: (e.get("date", ""), e.get("time", "23:59")))
-        lines = ["☀️ JARVIS 360 · Доброе утро", "", "Планы на ближайшие 7 дней:"]
-        if upcoming:
-            for event in upcoming:
-                lines.append(f'• {event.get("date")} {event.get("time", "")} — {event.get("title", "Событие")}')
-        else:
-            lines.append("Пока нет запланированных событий.")
-        lines.extend(["", "Календарь: https://jarvis-360-bot.onrender.com/calendar"])
+    weather_time = calendar.get('weather_delivery_time', '07:00')
+    if now.strftime('%H:%M') >= weather_time and today_key not in weather_sent:
         try:
-            send_text("\n".join(lines))
-            morning_sent.add(today_key)
-            state["morning_sent"] = sorted(morning_sent)
+            send_text(weather_report(calendar.get('weather_city', 'Novosibirsk')))
+            weather_sent.add(today_key)
+            state['weather_sent'] = sorted(weather_sent)
             save_state(state)
-            print(f"Sent morning digest: {today_key}")
+            print(f'Sent morning weather: {today_key}')
         except Exception as exc:
-            errors.append(f"morning digest {today_key}: {exc}")
-            print(f"ERROR morning digest {today_key}: {exc}")
+            errors.append(f'morning weather {today_key}: {exc}')
+            print(f'ERROR morning weather {today_key}: {exc}')
 
     save_state(state)
     if errors:
