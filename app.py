@@ -203,7 +203,7 @@ def calendar_text(days=7):
     timezone = ZoneInfo("Asia/Novosibirsk")
     now = datetime.now(timezone)
     today = now.date()
-    end = today + timedelta(days=days)
+    end = today + timedelta(days=max(days - 1, 0))
     data = load_calendar()
     events = []
     for event in data.get("events", []):
@@ -223,7 +223,9 @@ def calendar_text(days=7):
         if event.get("date") != previous:
             previous = event.get("date")
             try:
-                label = date.fromisoformat(previous).strftime("%A, %d.%m")
+                day_names = ["понедельник", "вторник", "среда", "четверг", "пятница", "суббота", "воскресенье"]
+                parsed = date.fromisoformat(previous)
+                label = day_names[parsed.weekday()].capitalize() + ", " + parsed.strftime("%d.%m")
             except ValueError:
                 label = previous
             lines.append("\n<b>📅 " + html.escape(label) + "</b>")
