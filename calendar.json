@@ -82,6 +82,17 @@
       "notes": "Утром до 12:00; точное время приёма уточнить.",
       "status": "planned",
       "reminders": true
+    },
+    {
+      "id": "call-vanya-2026-12-22-0700",
+      "date": "2026-12-22",
+      "time": "07:00",
+      "title": "Позвонить Ване",
+      "category": "Личное",
+      "place": "",
+      "notes": "",
+      "status": "planned",
+      "reminders": true
     }
   ],
   "weather_city": "Novosibirsk",
