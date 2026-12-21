@@ -60,7 +60,7 @@ def send_file(item):
     })
 
 def weather_report(city):
-    response = requests.get('https://wttr.in/Novosibirsk?format=j1', headers={'User-Agent': 'JARVIS360/1.0'}, timeout=25)
+    response = requests.get(f'https://wttr.in/{city}?format=j1', headers={'User-Agent': 'JARVIS360/1.0'}, timeout=25)
     response.raise_for_status()
     payload = response.json()
     current = payload['current_condition'][0]
