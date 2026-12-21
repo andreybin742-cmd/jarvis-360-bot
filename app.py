@@ -4,6 +4,7 @@ import mimetypes
 import ipaddress
 import socket
 import logging
+import html
 import hmac
 import hashlib
 from datetime import date, timedelta, datetime
@@ -76,11 +77,15 @@ def menu_keyboard():
                 {"text": "⌁ Статус системы", "callback_data": "status"}
             ],
             [
-                {"text": "▦ Мой календарь", "callback_data": "calendar"},
+                {"text": "▦ Планы на неделю", "callback_data": "tasks_week"},
+                {"text": "☀️ План на день", "callback_data": "tasks_today"}
+            ],
+            [
+                {"text": "✓ Завершённые", "callback_data": "tasks_completed"},
                 {"text": "✦ О JARVIS 360", "callback_data": "about"}
             ],
             [
-                {"text": "☑ Задачи на сегодня", "callback_data": "tasks_today"}
+                {"text": "▦ Полный календарь", "callback_data": "calendar"}
             ]
         ]
     }
@@ -198,39 +203,68 @@ def calendar_text(days=7):
     timezone = ZoneInfo("Asia/Novosibirsk")
     now = datetime.now(timezone)
     today = now.date()
-    start = today - timedelta(days=30)
     end = today + timedelta(days=days)
     data = load_calendar()
     events = []
-    for event in data.get('events', []):
+    for event in data.get("events", []):
         try:
-            event_date = date.fromisoformat(str(event.get('date', '')))
+            event_date = date.fromisoformat(str(event.get("date", "")))
         except ValueError:
             continue
-        if start <= event_date < end and event.get('status') != 'cancelled':
+        if today <= event_date <= end and event.get("status") != "cancelled" and not event_is_finished(event, now):
             events.append(event)
-    events.sort(key=lambda e: (e.get('date', ''), e.get('time', '23:59')))
+    events.sort(key=lambda e: (e.get("date", ""), e.get("time", "23:59")))
+    heading = "☀️ <b>ПЛАН НА СЕГОДНЯ</b>" if days == 0 else "▦ <b>ПЛАНЫ НА БЛИЖАЙШУЮ НЕДЕЛЮ</b>"
     if not events:
-        return '▦ <b>JARVIS · ПЛАНЫ</b>\\n\\nНа этот период пока ничего не запланировано.'
-    lines = ['▦ <b>JARVIS · ПЛАНЫ</b>', '']
+        return heading + "\n\n✨ Свободно! Актуальных дел на этот период нет."
+    lines = [heading, "<i>Только предстоящие дела</i>", ""]
     previous = None
     for event in events:
-        if event.get('date') != previous:
-            previous = event.get('date')
+        if event.get("date") != previous:
+            previous = event.get("date")
             try:
-                label = date.fromisoformat(previous).strftime('%d.%m.%Y')
+                label = date.fromisoformat(previous).strftime("%A, %d.%m")
             except ValueError:
                 label = previous
-            lines.append('\\n<b>' + label + '</b>')
-        finished = event_is_finished(event, now)
-        title = str(event.get('title', 'Без названия'))
-        item = '• <b>' + str(event.get('time', 'Весь день')) + '</b> — '
-        item += ('<s>' + title + '</s>  ✓ <i>Выполнено</i>' if finished else '<b>' + title + '</b>')
-        if event.get('place'): item += ' · ' + str(event['place'])
-        lines.append(item)
-    lines.extend(['', '✓ Выполнено — прошедшие или отмеченные завершёнными дела.',
-                  'Полный календарь: https://jarvis-360-bot.onrender.com/calendar'])
-    return '\\n'.join(lines)
+            lines.append("\n<b>📅 " + html.escape(label) + "</b>")
+        time_label = html.escape(str(event.get("time", "Весь день")))
+        title = html.escape(str(event.get("title", "Без названия")))
+        category = str(event.get("category", "")).lower()
+        marker = "💼" if "работ" in category else ("🏃" if "спорт" in category else ("👤" if "лич" in category else "🔹"))
+        lines.append(f"{marker} <b>{time_label}</b>  {title}")
+        details = [html.escape(str(event[k])) for k in ("place", "notes") if event.get(k)]
+        if details:
+            lines.append("   <i>" + " · ".join(details) + "</i>")
+    lines.extend(["", f"<i>Всего предстоящих дел: {len(events)}</i>",
+                  '<a href="https://jarvis-360-bot.onrender.com/calendar">Открыть календарь</a>'])
+    return "\n".join(lines)
+
+
+def completed_text():
+    timezone = ZoneInfo("Asia/Novosibirsk")
+    now = datetime.now(timezone)
+    data = load_calendar()
+    events = [e for e in data.get("events", [])
+              if isinstance(e, dict) and e.get("status") != "cancelled" and event_is_finished(e, now)]
+    events.sort(key=lambda e: (e.get("date", ""), e.get("time", "")), reverse=True)
+    events = events[:40]
+    if not events:
+        return "✓ <b>ЗАВЕРШЁННЫЕ ДЕЛА</b>\n\nПока завершённых дел нет."
+    lines = ["✓ <b>ЗАВЕРШЁННЫЕ ДЕЛА</b>", "<i>Архив выполненного — отдельно от текущих планов</i>", ""]
+    previous = None
+    for event in events:
+        if event.get("date") != previous:
+            previous = event.get("date")
+            try:
+                label = date.fromisoformat(previous).strftime("%d.%m.%Y")
+            except ValueError:
+                label = previous
+            lines.append("\n<b>📅 " + html.escape(label) + "</b>")
+        title = html.escape(str(event.get("title", "Без названия")))
+        time_label = html.escape(str(event.get("time", "Весь день")))
+        lines.append(f"🟢 <b>{time_label}</b>  {title}")
+    lines.extend(["", f"<i>Показано: {len(events)}</i>"])
+    return "\n".join(lines)
 
 def status_text():
     return (
@@ -256,6 +290,7 @@ def setup_webhook():
                 {"command": "status", "description": "Проверить состояние системы"},
                 {"command": "calendar", "description": "Планы на неделю"},
                 {"command": "today", "description": "Планы на сегодня"},
+                {"command": "completed", "description": "Завершённые дела"},
                 {"command": "help", "description": "Как пользоваться JARVIS"},
                 {"command": "id", "description": "Показать ID этого чата"}
             ]})
@@ -389,10 +424,12 @@ def webhook():
                     send_text(chat_id, HELP_TEXT, with_menu=True)
                 elif data == "status":
                     send_text(chat_id, status_text(), with_menu=True)
-                elif data == "calendar":
+                elif data in ("calendar", "tasks_week"):
                     send_text(chat_id, calendar_text(7), with_menu=True)
                 elif data in ("tasks_today", "today"):
-                    send_text(chat_id, calendar_text(1), with_menu=True)
+                    send_text(chat_id, calendar_text(0), with_menu=True)
+                elif data == "tasks_completed":
+                    send_text(chat_id, completed_text(), with_menu=True)
                 elif data == "about":
                     send_text(chat_id,
                         "◈ <b>JARVIS 360</b>\n\n"
@@ -437,10 +474,16 @@ def webhook():
             send_text(chat_id, "Календарь временно недоступен. Попробуй позже.")
     elif text.startswith("/today"):
         try:
-            send_text(chat_id, calendar_text(1), with_menu=True)
+            send_text(chat_id, calendar_text(0), with_menu=True)
         except Exception:
             log.exception("Today command failed")
             send_text(chat_id, "Расписание временно недоступно.")
+    elif text.startswith("/completed"):
+        try:
+            send_text(chat_id, completed_text(), with_menu=True)
+        except Exception:
+            log.exception("Completed tasks command failed")
+            send_text(chat_id, "Архив завершённых дел временно недоступен.")
     elif text.startswith("/id"):
         send_text(chat_id, f"ID этого чата: <code>{chat_id}</code>\nСохрани его в Render как JARVIS_OWNER_ID для закрепления владельца.")
     elif text.startswith("/"):
