@@ -51,17 +51,6 @@
       "reminders": true
     },
     {
-      "id": "weather-2026-12-21-0700",
-      "date": "2026-12-21",
-      "time": "07:00",
-      "title": "Погода на утро",
-      "category": "План",
-      "place": "Новосибирск",
-      "notes": "Утренняя сводка погоды",
-      "status": "planned",
-      "reminders": true
-    },
-    {
       "id": "call-vyacheslav-2026-12-21-1300",
       "date": "2026-12-21",
       "time": "13:00",
@@ -94,5 +83,7 @@
       "status": "planned",
       "reminders": true
     }
-  ]
+  ],
+  "weather_city": "Novosibirsk",
+  "weather_delivery_time": "07:00"
 }
