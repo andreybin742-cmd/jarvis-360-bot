@@ -78,6 +78,12 @@
       "type": "text",
       "enabled": true,
       "text": "📌 <b>JARVIS 360 · Задача добавлена</b>\n\n📅 Завтра, 22 декабря\n⏰ 07:00\n📞 Позвонить Ване\n\nЗадача внесена в календарь."
+    },
+    {
+      "id": "novosibirsk-weather-now-2026-12-22-1056",
+      "type": "text",
+      "enabled": true,
+      "text": "🌨 ПОГОДА В НОВОСИБИРСКЕ — ВТОРНИК, 22 ДЕКАБРЯ 2026\n\nСейчас (10:56): около −31°C, солнечно, дымка.\nДнём: −27…−30°C.\nВечером: около −31…−32°C.\nНочью: до −33°C.\n\n☀️ Осадки маловероятны: вероятность около 1% днём и 4% ночью.\n\n🧣 Очень сильный мороз. Одевайся максимально тепло, прикрывай открытые участки кожи и не задерживайся надолго на улице. На машине учитывай морозный запуск и зимнее состояние дорог.\n\nПрогноз на 22.12.2026, данные на 10:56 по Новосибирску."
     }
   ],
   "instructions": "Append delivery items with unique id. type=text uses text; type=file uses file_url, filename, and optional caption. Supported file URLs: HTTPS GitHub or raw.githubusercontent.com."
