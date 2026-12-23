@@ -8,6 +8,8 @@ on:
       - "telegram_outbox.json"
       - "telegram_outbox.txt"
       - "calendar.json"
+      - "jarvis_scheduler.py"
+      - ".github/workflows/jarvis-scheduler.yml"
   schedule:
     # Every five minutes; GitHub evaluates cron in UTC.
     - cron: "*/5 * * * *"
