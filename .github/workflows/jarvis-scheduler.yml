@@ -11,6 +11,8 @@ on:
   schedule:
     # Every five minutes; GitHub evaluates cron in UTC.
     - cron: "*/5 * * * *"
+    # Extra morning checks (07:02 and 07:12 Novosibirsk time, UTC+7).
+    - cron: "2,12 0 * * *"
 
 concurrency:
   group: jarvis-360-scheduler
@@ -22,7 +24,7 @@ permissions:
 jobs:
   deliver-and-remind:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
