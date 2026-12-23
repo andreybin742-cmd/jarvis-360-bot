@@ -28,17 +28,39 @@ def save_state(state):
 def notify(payload):
     if not JOB_SECRET:
         raise RuntimeError("JARVIS_JOB_SECRET must be configured as a GitHub Actions secret")
-    response = requests.post(
-        NOTIFY_URL,
-        json=payload,
-        headers={"X-Jarvis-Job-Secret": JOB_SECRET},
-        timeout=35
-    )
-    response.raise_for_status()
-    result = response.json()
-    if not result.get("ok"):
-        raise RuntimeError(f"JARVIS notification endpoint rejected delivery: {result}")
-    return result
+
+    # Retry temporary Render gateway/server failures. Do not retry network timeouts:
+    # in that case Telegram may already have accepted the message and a retry could duplicate it.
+    delays = (0, 10, 25, 45)
+    last_error = None
+    for attempt, delay in enumerate(delays, start=1):
+        if delay:
+            import time
+            time.sleep(delay)
+        try:
+            response = requests.post(
+                NOTIFY_URL,
+                json=payload,
+                headers={"X-Jarvis-Job-Secret": JOB_SECRET},
+                timeout=(8, 35)
+            )
+            if response.status_code in (502, 503, 504) and attempt < len(delays):
+                last_error = RuntimeError(
+                    f"Temporary JARVIS gateway error {response.status_code}; retry {attempt}/{len(delays)-1}"
+                )
+                print(str(last_error), flush=True)
+                continue
+            response.raise_for_status()
+            result = response.json()
+            if not result.get("ok"):
+                raise RuntimeError(f"JARVIS notification endpoint rejected delivery: {result}")
+            return result
+        except requests.HTTPError as exc:
+            last_error = exc
+            if exc.response is None or exc.response.status_code not in (502, 503, 504) or attempt == len(delays):
+                raise
+            print(f"Temporary JARVIS HTTP error: {exc}; retry {attempt}/{len(delays)-1}", flush=True)
+    raise RuntimeError(f"JARVIS notification failed after retries: {last_error}")
 
 def send_text(text):
     text = str(text).strip()
@@ -60,8 +82,27 @@ def send_file(item):
     })
 
 def weather_report(city):
-    response = requests.get(f'https://wttr.in/{city}?format=j1', headers={'User-Agent': 'JARVIS360/1.0'}, timeout=25)
-    response.raise_for_status()
+    response = None
+    last_error = None
+    for attempt, delay in enumerate((0, 5, 15), start=1):
+        if delay:
+            import time
+            time.sleep(delay)
+        try:
+            response = requests.get(
+                f'https://wttr.in/{city}?format=j1',
+                headers={'User-Agent': 'JARVIS360/1.0'},
+                timeout=(8, 25)
+            )
+            response.raise_for_status()
+            break
+        except requests.RequestException as exc:
+            last_error = exc
+            if attempt == 3:
+                raise
+            print(f"Weather provider temporary error; retry {attempt}/2: {exc}", flush=True)
+    if response is None:
+        raise RuntimeError(f"Weather provider unavailable: {last_error}")
     payload = response.json()
     current = payload['current_condition'][0]
     today = payload['weather'][0]
